@@ -1,8 +1,16 @@
 ---
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+// Lexend is served from the site itself, so no request to Google blocks the first paint
+import "@fontsource-variable/lexend";
+import lexendLatin from "@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2?url";
+import "../styles/variables.css";
 
 import { site } from "../../config";
+
+const title = `${site.name} | ${site.label}`;
+const url = "https://raduandreigorcea.github.io/";
+const image = new URL("og.jpg", url).href;
 ---
 
 <!doctype html>
@@ -11,61 +19,87 @@ import { site } from "../../config";
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="description" content={site.desc} />
-		<meta name="keywords" content="Radu Andrei Gorcea, Full-Stack Developer, Web Developer, Portfolio, JavaScript, TypeScript, Astro, Romania, Projects" />
-		<meta name="author" content="Radu Andrei Gorcea" />
-		<link rel="canonical" href="https://raduandreigorcea.github.io/" />
+		<meta name="author" content={site.name} />
+		<meta name="theme-color" content="#0f131c" />
+		<link rel="canonical" href={url} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+		<link rel="preload" href={lexendLatin} as="font" type="font/woff2" crossorigin />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="generator" content={Astro.generator} />
-		<title>{site.name} | Full-Stack Developer Portfolio</title>
+		<title>{title}</title>
 
-		<!-- Open Graph / Facebook -->
 		<meta property="og:type" content="website" />
-		<meta property="og:url" content="https://raduandreigorcea.github.io/" />
-		<meta property="og:title" content="Radu Andrei Gorcea | Full-Stack Developer Portfolio" />
+		<meta property="og:url" content={url} />
+		<meta property="og:title" content={title} />
 		<meta property="og:description" content={site.desc} />
-		<meta property="og:image" content="https://raduandreigorcea.github.io/profile.jpg" />
-
-		<!-- Twitter -->
+		<meta property="og:image" content={image} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={`${site.name}, ${site.label}`} />
+		<meta property="og:site_name" content={site.name} />
+		<meta property="og:locale" content="en_GB" />
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:url" content="https://raduandreigorcea.github.io/" />
-		<meta name="twitter:title" content="Radu Andrei Gorcea | Full-Stack Developer Portfolio" />
+		<meta name="twitter:title" content={title} />
 		<meta name="twitter:description" content={site.desc} />
-		<meta name="twitter:image" content="https://raduandreigorcea.github.io/profile.jpg" />
+		<meta name="twitter:image" content={image} />
 
-		<!-- Schema.org Structured Data -->
-		<script type="application/ld+json">
-		{JSON.stringify({
-			'@context': 'https://schema.org',
-			'@type': 'Person',
-			name: 'Radu Andrei Gorcea',
-			url: 'https://raduandreigorcea.github.io/',
-			sameAs: [
-				'https://github.com/raduandreigorcea',
-				'https://www.linkedin.com/in/radu-andrei-gorcea/'
-			],
-			jobTitle: 'Full-Stack Developer',
+		<script type="application/ld+json" set:html={JSON.stringify({
+			"@context": "https://schema.org",
+			"@type": "Person",
+			name: site.name,
+			url,
+			sameAs: [site.github, site.linkedin],
+			jobTitle: site.label,
 			description: site.desc,
-			image: 'https://raduandreigorcea.github.io/profile.jpg',
-		})}
-		</script>
+			image,
+		})} />
 	</head>
 	<body>
-		<Header/>
+		<a class="skip" href="#main-content">Skip to content</a>
+		<div class="glow" aria-hidden="true"></div>
+		<Header />
 		<main id="main-content" tabindex="-1">
 			<slot />
 		</main>
-		<Footer siteName={site.name} />
+		<Footer />
+
+		<!-- The page glow takes the colour of whichever project fills most of the screen. -->
+		<script>
+			const root = document.documentElement;
+			const lit = new Map<Element, number>();
+			const observer = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) lit.set(entry.target, entry.intersectionRatio);
+					let best: Element | undefined;
+					let bestRatio = 0;
+					for (const [el, ratio] of lit) {
+						if (ratio > bestRatio) {
+							best = el;
+							bestRatio = ratio;
+						}
+					}
+					const colour = best instanceof HTMLElement ? best.dataset.tint : undefined;
+					if (colour) root.style.setProperty("--tint", colour);
+				},
+				{ threshold: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9] },
+			);
+			document.querySelectorAll("[data-tint]").forEach((el) => observer.observe(el));
+		</script>
 	</body>
 </html>
 
-<style>
-	@import '../styles/variables.css';
-
+<style is:global>
 	html {
 		scroll-behavior: smooth;
+		background: var(--bg);
+		transition: --tint 1.2s ease;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		html {
+			scroll-behavior: auto;
+			transition: none;
+		}
 	}
 
 	body {
@@ -73,19 +107,134 @@ import { site } from "../../config";
 		min-block-size: 100vh;
 		display: flex;
 		flex-direction: column;
-		font-family: var(--font-family);
-		font-size: var(--font-size-base);
-		color: var(--color-text);
-		background-color: var(--color-background);
-		line-height: var(--line-height-base);
+		font-family: var(--font);
+		font-size: var(--step-0);
+		line-height: 1.6;
+		color: var(--text);
+		background: var(--bg);
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 	}
-	
+
+	/* A wash of the current project's colour from the top of the screen */
+	.glow {
+		position: fixed;
+		inset: 0;
+		pointer-events: none;
+		z-index: 0;
+		background:
+			radial-gradient(70% 55% at 50% -10%, color-mix(in srgb, var(--tint) 26%, transparent), transparent 70%),
+			radial-gradient(40% 40% at 100% 0%, color-mix(in srgb, var(--tint) 10%, transparent), transparent 70%);
+	}
+
+	main,
+	footer,
+	header {
+		position: relative;
+		z-index: 1;
+	}
+
 	main {
 		flex: 1;
 		width: 100%;
-		overflow-x: hidden;
+		overflow-x: clip;
+		outline: none;
 	}
 
+	h1,
+	h2,
+	h3,
+	h4 {
+		line-height: 1.05;
+		margin: 0;
+		text-wrap: balance;
+		font-weight: 800;
+		letter-spacing: -0.025em;
+	}
+
+	p {
+		text-wrap: pretty;
+	}
+
+	a {
+		color: inherit;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--text);
+		outline-offset: 3px;
+		border-radius: 4px;
+	}
+
+	::selection {
+		background: var(--tint);
+		color: #0f131c;
+	}
+
+	.skip {
+		position: absolute;
+		left: var(--gutter);
+		top: -4rem;
+		z-index: 200;
+		padding: 0.6rem 1rem;
+		background: var(--text);
+		color: var(--bg);
+		border-radius: 8px;
+		text-decoration: none;
+	}
+
+	.skip:focus {
+		top: 0.75rem;
+	}
+
+	/* Jumped-to sections land below the sticky header */
+	[id] {
+		scroll-margin-top: 5rem;
+	}
+
+	.wrap {
+		max-width: var(--max);
+		margin-inline: auto;
+		padding-inline: var(--gutter);
+	}
+
+	/* Buttons: one solid (the main action) and one quiet outline */
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		padding: 0.55rem 1.15rem;
+		border-radius: 999px;
+		font-weight: 600;
+		font-size: var(--step--1);
+		text-decoration: none;
+		border: 1px solid var(--line-strong);
+		transition: background-color 150ms, border-color 150ms, color 150ms;
+	}
+
+	.btn:hover {
+		border-color: var(--text);
+	}
+
+	.btn-solid {
+		background: var(--text);
+		color: var(--bg);
+		border-color: var(--text);
+	}
+
+	.btn-solid:hover {
+		background: color-mix(in srgb, var(--text) 85%, var(--tint));
+	}
+
+	.link {
+		text-decoration: underline;
+		text-decoration-color: var(--line-strong);
+		text-underline-offset: 0.22em;
+		transition: text-decoration-color 150ms;
+	}
+
+	.link:hover {
+		text-decoration-color: currentColor;
+	}
 </style>

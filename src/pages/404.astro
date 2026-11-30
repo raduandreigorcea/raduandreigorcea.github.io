@@ -1,0 +1,42 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<!-- GitHub Pages serves this for any address that doesn't exist -->
+<Layout>
+	<section class="wrap missing">
+		<p class="code">404</p>
+		<h1>This page doesn't exist.</h1>
+		<p>The link may be old, or the address has a typo.</p>
+		<a class="btn btn-solid" href="/">Back to the homepage</a>
+	</section>
+</Layout>
+
+<style>
+	.missing {
+		display: grid;
+		justify-items: start;
+		align-content: center;
+		gap: 1.25rem;
+		min-height: min(calc(100svh - 10rem), 36rem);
+		padding-block: 4rem;
+	}
+
+	.code {
+		margin: 0;
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		color: var(--tint);
+	}
+
+	h1 {
+		font-size: var(--step-4);
+		max-width: 14ch;
+	}
+
+	p {
+		margin: 0;
+		color: var(--muted);
+	}
+</style>

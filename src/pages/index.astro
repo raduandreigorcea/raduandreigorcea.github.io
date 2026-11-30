@@ -1,312 +1,814 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Button from "../components/Button.astro";
-import ProjectCard from "../components/ProjectCard.astro";
 import { Image } from "astro:assets";
 
-import ProfileImage from "../assets/profile.jpg";
+import { site, projects, tools } from "../../config";
 
-import { site, projects } from "../../config";
+const shots = import.meta.glob<{ default: ImageMetadata }>("../assets/work/*", { eager: true });
+const shot = (file: string) => {
+	const found = shots[`../assets/work/${file}`];
+	if (!found) throw new Error(`config.ts names "${file}", but there is no such file in src/assets/work.`);
+	return found.default;
+};
+const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+// The halo in the hero is drawn in the projects' own colours
+const haloColours = JSON.stringify(projects.map((p) => p.colour));
+
+// What the line under the name cycles through
+const typed = ["websites for businesses.", "apps people use every day.", "my own products, end to end."];
 ---
 
 <Layout>
-	<!-- Hero Section -->
-	<section class="hero">
-		<div class="hero-inner">
-			<div class="hero-text">
-				<h1>
-					I'm a developer who <span class="italic">crafts</span> digital experiences.
-				</h1>
-				<p class="hero-sub">
-					{site.desc}
-				</p>
-			</div>
-			<div class="hero-image-col">
-				<div class="hero-image-wrap">
-					<Image
-						src={ProfileImage}
-						alt="Profile picture"
-						width={480}
-						height={600}
-						class="profile-pic"
-					/>
-				</div>
+	<!-- ── Hero ──
+	     A field of faint points covers the hero. A ring passes through it and follows the
+	     cursor slowly; the points on the ring grow into dashes in the projects' colours
+	     and turn outwards. A click sends a pulse through the ring. -->
+	<section class="hero" id="top" data-tint={projects[0]!.colour}>
+		<canvas class="halo" aria-hidden="true" data-colours={haloColours}></canvas>
+		<div class="wrap hero-inner">
+			<p class="kicker">{site.label}, Romania</p>
+			<h1 class="name">Radu Andrei Gorcea</h1>
+			<p class="lede">
+				<span class="visually-hidden">I build websites for businesses, apps people use every day, and my own products, end to end.</span>
+				<span aria-hidden="true">I build <span class="typed" data-words={typed.join("|")}>{typed[0]}</span></span>
+			</p>
+			<div class="actions">
+				<a class="btn btn-solid" href="#projects">See the work</a>
+				<a class="btn" href={`mailto:${site.email}`}>Email me</a>
 			</div>
 		</div>
 	</section>
 
-	<!-- Projects Section -->
-	<section class="projects" id="projects">
-		<div class="projects-inner">
-			<div class="section-label">
-				<span class="label-tag">Portfolio</span>
-				<h2>Selected Work</h2>
-			</div>
-			<div class="projects-grid">
-				{projects.map((project, i) => (
-					<div class:list={["project-item", { "project-offset": i % 2 !== 0 }]}>
-						<ProjectCard {...project} />
+	<!-- ── Personal projects ──
+	     A list of names. Hovering a row brings up the project's screenshot, which follows
+	     the cursor, and the page takes on that project's colour. On touch screens, where
+	     nothing hovers, each row shows its screenshot inline instead. -->
+	<section class="wrap block projects" id="projects" aria-labelledby="projects-title">
+		<header class="block-head">
+			<h2 id="projects-title" class="section-title">Personal projects</h2>
+			<p>Products I build and run on my own time.</p>
+		</header>
+
+		<ul class="rows">
+			{projects.map((p, i) => (
+				<li class="row" data-index={i} data-colour={p.colour} data-tint={p.colour} style={`--c: ${p.colour}`}>
+					<div class="row-main">
+						<h3 class="row-title">
+							{/* The whole row opens this link (see the script below), screenshot included */}
+							<a class="row-link" href={p.href ?? p.repo} {...ext}>{p.title}</a>
+						</h3>
+						<p class="row-pitch">{p.pitch}</p>
 					</div>
-				))}
-			</div>
+					<div class="row-side">
+						<p class="row-stack">{p.stack.split(", ").join(" · ")}</p>
+						<div class="row-links">
+							{p.repo && <a class="btn" href={p.repo} {...ext}>Source</a>}
+						</div>
+					</div>
+					<Image
+						class="row-shot"
+						src={shot(p.image)}
+						alt={p.imageAlt}
+						widths={[400, 720, 840]}
+						sizes="calc(100vw - 2.5rem)"
+						loading="lazy"
+					/>
+				</li>
+			))}
+		</ul>
+
+		<div class="preview" aria-hidden="true">
+			{projects.map((p) => (
+				<Image src={shot(p.image)} alt="" widths={[480, 840]} sizes="420px" loading="lazy" />
+			))}
 		</div>
 	</section>
 
-	<!-- Contact Section -->
-	<section class="contact" id="contact">
-		<div class="contact-inner">
-			<div class="contact-text">
-				<span class="label-tag">Get in Touch</span>
-				<h2>Let's build something together.</h2>
-				<p class="contact-desc">I'm always open to discussing new projects, creative ideas, or opportunities to be part of something great.</p>
+	<!-- ── Contact ── -->
+	<section class="contact" id="contact" data-tint="#eef1f6" aria-labelledby="contact-title">
+		<div class="wrap contact-inner">
+			<h2 id="contact-title" class="section-title">Got something to build?</h2>
+			<p>I'm open to client projects, jobs and ideas worth shipping. Email is the quickest way to reach me.</p>
+			<div class="email-line">
+				<a class="email" href={`mailto:${site.email}`}>{site.email}</a>
+				<button class="btn copy" type="button" data-copy={site.email}>Copy</button>
 			</div>
-			<div class="social-links">
-				<Button
-					href="https://github.com/raduandreigorcea"
-					icon="github"
-					target="_blank"
-					className="social-link"
-					aria-label="GitHub profile">/raduandreigorcea</Button
-				>
-				<Button
-					href="https://www.linkedin.com/in/radu-andrei-gorcea/"
-					icon="linkedin"
-					target="_blank"
-					className="social-link"
-					aria-label="LinkedIn profile">/radu-andrei-gorcea</Button
-				>
-				<Button
-					href="mailto:radu.andrei787@gmail.com"
-					icon="mail"
-					className="social-link"
-					aria-label="Send email">radu.andrei787@gmail.com</Button
-				>
-				<Button
-					href="tel:+40757967797"
-					icon="phone"
-					className="social-link"
-					aria-label="Call phone number">+40 757 967 797</Button
-				>
-			</div>
+			<ul class="contact-links">
+				<li><a class="link" href={site.github} {...ext}>GitHub</a></li>
+				<li><a class="link" href={site.linkedin} {...ext}>LinkedIn</a></li>
+				<li><a class="link" href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a></li>
+			</ul>
+			<p class="tools">I mostly work with {tools.slice(0, -1).join(", ")} and {tools.at(-1)}.</p>
 		</div>
 	</section>
 </Layout>
 
 <style>
+	.actions,
+	.row-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+
+	.section-title {
+		font-size: var(--step-4);
+	}
+
 	/* ── Hero ── */
 	.hero {
-		min-height: 100vh;
-		display: flex;
-		align-items: center;
-		padding-top: 6rem;
-		padding-inline: var(--space-xl);
-		background-color: var(--color-background);
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		align-items: end;
+		min-height: min(calc(100svh - 4rem), 48rem);
+		touch-action: pan-y;
+		/* The hero is a place to play with the particles: clicks and drags shouldn't select text */
+		user-select: none;
+		-webkit-user-select: none;
+	}
+
+	/* The field runs a little past the hero and fades out, so it eases into the
+	   projects instead of stopping at a hard edge */
+	.halo {
+		position: absolute;
+		inset: 0 0 calc(-1 * clamp(6rem, 18vh, 12rem));
+		z-index: -1;
+		width: 100%;
+		height: calc(100% + clamp(6rem, 18vh, 12rem));
+		display: block;
+		pointer-events: none;
+		-webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+		mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
 	}
 
 	.hero-inner {
-		max-width: var(--max-width);
-		margin-inline: auto;
 		width: 100%;
 		display: grid;
-		grid-template-columns: 7fr 5fr;
-		gap: var(--space-3xl);
-		align-items: center;
+		justify-items: start;
+		gap: 1.5rem;
+		padding-block: clamp(3rem, 8vh, 5rem) clamp(3rem, 10vh, 6rem);
 	}
 
-	.hero-text {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-xl);
+	/* A soft shadow of the page colour keeps the text readable when the ring passes behind it */
+	.hero-inner > p,
+	.hero-inner > h1 {
+		text-shadow: 0 0 24px var(--bg), 0 0 8px var(--bg);
 	}
 
-	h1 {
-		color: var(--color-primary);
-		font-size: clamp(var(--font-size-3xl), 5.5vw, var(--font-size-5xl));
-		font-weight: var(--font-weight-medium);
-		letter-spacing: var(--letter-spacing-tight);
-		line-height: var(--line-height-tight);
-		margin: 0;
+
+	.typed {
+		color: var(--text);
 	}
 
-	h1 .italic {
-		font-style: italic;
-		font-weight: var(--font-weight-light);
-		opacity: 0.55;
+	/* The caret, in the colour of the project in view */
+	.typed::after {
+		content: "";
+		display: inline-block;
+		width: 0.08em;
+		height: 1em;
+		margin-left: 0.06em;
+		vertical-align: -0.12em;
+		background: var(--tint);
+		animation: blink 1s steps(1) infinite;
 	}
 
-	.hero-sub {
-		font-size: clamp(var(--font-size-lg), 2vw, var(--font-size-xl));
-		color: var(--color-text);
-		font-weight: var(--font-weight-light);
-		line-height: var(--line-height-relaxed);
-		max-width: 36rem;
-		margin: 0;
+	@keyframes blink {
+		50% {
+			opacity: 0;
+		}
 	}
 
-	.hero-image-col {
-		position: relative;
-		width: min(100%, clamp(240px, 30vw, 360px));
-		justify-self: end;
-	}
-
-	.hero-image-wrap {
-		border-radius: var(--border-radius-xl);
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
 		overflow: hidden;
-		background-color: var(--color-surface-alt);
-		padding: var(--space-sm);
-		box-shadow: var(--shadow-sm);
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
-	.profile-pic {
-		display: block;
-		width: 100%;
-		height: auto;
-		border-radius: calc(var(--border-radius-xl) - var(--space-sm));
+	@media (prefers-reduced-motion: reduce) {
+		.typed::after {
+			animation: none;
+		}
 	}
 
-	/* ── Projects ── */
-	.projects {
-		padding: var(--space-3xl) var(--space-xl);
-		background-color: var(--color-surface);
-		scroll-margin-top: 80px;
-	}
-
-	.projects-inner {
-		max-width: var(--max-width);
-		margin-inline: auto;
-	}
-
-	.section-label {
-		margin-bottom: var(--space-3xl);
-	}
-
-	.label-tag {
-		display: block;
-		color: var(--color-secondary);
-		font-weight: var(--font-weight-medium);
-		font-size: var(--font-size-xs);
-		letter-spacing: var(--letter-spacing-wide);
-		text-transform: uppercase;
-		margin-bottom: var(--space-sm);
-	}
-
-	h2 {
-		color: var(--color-primary);
-		font-size: clamp(var(--font-size-2xl), 4vw, var(--font-size-3xl));
-		font-weight: var(--font-weight-light);
-		letter-spacing: var(--letter-spacing-tight);
+	.kicker {
 		margin: 0;
+		color: var(--muted);
+		font-weight: 500;
 	}
 
-	.projects-grid {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-3xl);
+	.name {
+		font-size: clamp(3rem, 1rem + 6.6vw, 7.5rem);
+		font-weight: 850;
+		letter-spacing: -0.045em;
+		line-height: 0.92;
+		max-width: 11ch;
 	}
 
-	.project-offset {
-		margin-top: var(--space-3xl);
+	.lede {
+		margin: 0;
+		font-size: var(--step-2);
+		line-height: 1.4;
+		color: var(--muted);
+		max-width: 34ch;
 	}
 
-	/* ── Contact ── */
-	.contact {
-		padding: var(--space-3xl) var(--space-xl);
-		background-color: var(--color-background);
-		scroll-margin-top: 80px;
+	/* ── Sections ── */
+	.block {
+		padding-top: clamp(2.5rem, 6vw, 4.5rem);
 	}
 
-	.contact-inner {
-		max-width: var(--max-width);
-		margin-inline: auto;
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-3xl);
-		align-items: start;
-	}
-
-	.contact-text {
+	.block-head {
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-sm);
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem 2rem;
+		margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
 	}
 
-	.contact-desc {
-		color: var(--color-text);
-		font-weight: var(--font-weight-light);
-		line-height: var(--line-height-relaxed);
-		margin: var(--space-sm) 0 0;
-		max-width: 28rem;
+	.block-head p {
+		margin: 0;
+		color: var(--muted);
 	}
 
-	.social-links {
+	/* ── Personal projects: one big name per row ── */
+	.projects {
+		position: relative;
+	}
+
+	.rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--line);
+	}
+
+	.row {
+		position: relative;
+		z-index: 2;
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-md);
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem 2rem;
+		padding-block: clamp(1rem, 2.2vw, 1.6rem);
+		border-bottom: 1px solid var(--line);
+		transition: opacity 300ms ease;
 	}
 
-	.social-link {
-		padding: var(--space-md) var(--space-lg);
-		border: 1px solid var(--color-border);
-		border-radius: var(--border-radius-lg);
-		color: var(--color-text);
-		background: var(--color-background);
-		transition: var(--transition-slow);
-		font-weight: var(--font-weight-light);
+	.row-main,
+	.row-side {
+		display: grid;
+		gap: 0.4rem;
+		min-width: 0;
 	}
 
-	.social-link:hover {
-		color: var(--color-secondary);
-		border-color: var(--color-border-hover);
-		background-color: var(--color-surface-hover);
-		box-shadow: var(--shadow-md);
-		transform: translateY(-2px);
+	.row-side {
+		justify-items: end;
+		text-align: right;
+		gap: 0.75rem;
 	}
 
-	/* ── Responsive ── */
-	@media (max-width: 900px) {
-		.hero-inner {
-			grid-template-columns: 1fr;
-			gap: var(--space-xl);
+	/* A step below the section heading, so "Personal projects" stays on top */
+	.row-title {
+		font-size: var(--step-3);
+		font-weight: 800;
+		letter-spacing: -0.035em;
+		line-height: 1;
+		transition:
+			translate 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			color 300ms ease;
+	}
+
+	.row-pitch {
+		margin: 0;
+		color: var(--muted);
+		transition: translate 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	.row-stack {
+		margin: 0;
+		font-size: var(--step--1);
+		color: var(--faint);
+	}
+
+	.row .btn {
+		padding-block: 0.45rem;
+		padding-inline: 0.95rem;
+		font-size: var(--step--1);
+	}
+
+	/* One row lit, the others dimmed */
+	.rows.active .row {
+		opacity: 0.3;
+	}
+
+	.rows.active .row.on {
+		opacity: 1;
+	}
+
+	.row.on .row-title {
+		translate: clamp(0.5rem, 2vw, 1.75rem) 0;
+		color: var(--c);
+	}
+
+	.row.on .row-pitch {
+		translate: clamp(0.5rem, 2vw, 1.75rem) 0;
+	}
+
+	.row-link {
+		text-decoration: none;
+	}
+
+	.row {
+		cursor: pointer;
+	}
+
+	.row-link:focus-visible {
+		outline: none;
+	}
+
+	.row:has(.row-link:focus-visible) {
+		outline: 2px solid var(--c);
+		outline-offset: 4px;
+		border-radius: 6px;
+	}
+
+
+	/* Each row rises into place as it scrolls into view. Browsers without
+	   scroll-driven animations simply show the rows as they are. */
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.row-main,
+			.row-side {
+				animation: rise linear both;
+				animation-timeline: view();
+				animation-range: entry 10% entry 90%;
+			}
+
+			.row-side {
+				animation-range: entry 25% entry 100%;
+			}
 		}
+	}
 
-		.hero-image-col {
-			width: min(100%, 300px);
-			margin-inline: auto;
-			justify-self: center;
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(40%);
 		}
+	}
 
-		.hero-quote {
+	/* Inline screenshot, only where nothing hovers (see the touch rules below) */
+	.row :global(.row-shot) {
+		display: none;
+	}
+
+	/* The screenshot that follows the cursor. Positioned by the script below. */
+	.preview {
+		position: absolute;
+		left: 0;
+		top: 0;
+		z-index: 3;
+		width: clamp(240px, 30vw, 420px);
+		aspect-ratio: 1200 / 630;
+		border-radius: 10px;
+		overflow: hidden;
+		border: 1px solid var(--line-strong);
+		box-shadow: 0 40px 80px -20px rgb(0 0 0 / 0.8);
+		pointer-events: none;
+		opacity: 0;
+		scale: 0.7;
+		transition:
+			opacity 300ms ease,
+			scale 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		will-change: transform;
+	}
+
+	.preview.on {
+		opacity: 1;
+		scale: 1;
+	}
+
+	/* Each screenshot wipes up over the last one */
+	.preview :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		clip-path: inset(100% 0 0 0);
+		transition: clip-path 550ms cubic-bezier(0.7, 0, 0.2, 1);
+	}
+
+	.preview :global(img.on) {
+		z-index: 1;
+		clip-path: inset(0 0 0 0);
+	}
+
+	/* Touch screens: no cursor to follow, so each row carries its own screenshot */
+	@media (hover: none) {
+		.preview {
 			display: none;
 		}
 
-		.projects-grid {
-			grid-template-columns: 1fr;
-			gap: var(--space-xl);
-		}
-
-		.project-offset {
-			margin-top: 0;
-		}
-
-		.contact-inner {
-			grid-template-columns: 1fr;
-			gap: var(--space-xl);
+		.row :global(.row-shot) {
+			display: block;
+			position: relative;
+			z-index: 0;
+			order: -1;
+			width: 100%;
+			height: auto;
+			border-radius: 10px;
+			border: 1px solid var(--line-strong);
 		}
 	}
 
-	@media (max-width: 480px) {
-		.hero {
-			padding-inline: var(--space-md);
-			padding-top: 5rem;
+	@media (prefers-reduced-motion: reduce) {
+		.preview,
+		.preview :global(img),
+		.row-title,
+		.row-pitch {
+			transition: none;
 		}
+	}
 
-		.projects,
-		.contact {
-			padding: var(--space-2xl) var(--space-md);
-		}
+	/* ── Contact ── */
+	/* No rule above it: the project list already ends on one */
+	.contact {
+		padding-block: clamp(4rem, 9vw, 7rem) clamp(2.5rem, 5vw, 3.5rem);
+	}
 
-		.hero-sub {
-			font-size: var(--font-size-base);
+	.contact-inner {
+		display: grid;
+		justify-items: start;
+		gap: 1.25rem;
+	}
+
+	.contact-inner > p {
+		margin: 0;
+		color: var(--muted);
+		max-width: 36rem;
+	}
+
+	.email {
+		font-size: var(--step-2);
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.16em;
+		text-decoration-color: var(--line-strong);
+		transition: text-decoration-color 150ms;
+	}
+
+	.email:hover {
+		text-decoration-color: currentColor;
+	}
+
+	.email-line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+		min-width: 0;
+	}
+
+	.copy {
+		background: transparent;
+		color: var(--text);
+		font-family: inherit;
+		cursor: pointer;
+	}
+
+	.contact-links {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.75rem;
+		color: var(--muted);
+	}
+
+	.contact-inner > .tools {
+		margin-top: 1.5rem;
+		font-size: var(--step--1);
+		color: var(--faint);
+	}
+
+	/* ── Smaller screens ── */
+	@media (max-width: 700px) {
+		.row-side {
+			justify-items: start;
+			text-align: left;
 		}
 	}
 </style>
+
+<script>
+	// ── Hero halo ──
+	// Faint points are scattered over the hero. A ring moves through them: it drifts on
+	// its own, and follows the cursor slowly when there is one. Points near the ring are
+	// pushed outwards and drawn as dashes pointing away from its centre, in the projects'
+	// colours. A click (or tap) sends a pulse that widens the ring for a moment.
+
+	const canvas = document.querySelector<HTMLCanvasElement>(".halo");
+	const ctx = canvas?.getContext("2d");
+	const hero = canvas?.closest<HTMLElement>(".hero");
+
+	if (canvas && ctx && hero) {
+		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const colours: string[] = JSON.parse(canvas.dataset.colours ?? "[]");
+		const FAINT = "#98a0b3";
+		const STEPS = 4;
+		let startedAt = 0;
+		let ready = false; // the animation waits until the page has finished loading
+
+		type Point = { x: number; y: number; tone: number; phase: number };
+		let points: Point[] = [];
+		let w = 0;
+		let h = 0;
+		const ring = { x: 0, y: 0, pulse: 0, pulseSpeed: 0 };
+		const cursor = { x: 0, y: 0, on: false };
+		let running = false;
+		let visible = true;
+
+		// Where the ring rests: to the right of the text on wide screens, above it on narrow ones
+		const home = (t: number) => {
+			const wide = w > 800;
+			return {
+				x: w * ((wide ? 0.7 : 0.5) + 0.1 * Math.sin(t * 0.0004)),
+				y: h * ((wide ? 0.45 : 0.3) + 0.1 * Math.cos(t * 0.00033)),
+			};
+		};
+
+		const resize = () => {
+			const box = canvas.getBoundingClientRect();
+			w = box.width;
+			h = box.height;
+			const dpr = Math.min(window.devicePixelRatio || 1, 2);
+			canvas.width = Math.round(w * dpr);
+			canvas.height = Math.round(h * dpr);
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			const count = Math.min(6000, Math.round((w * h) / (w < 700 ? 420 : 260)));
+			points = Array.from({ length: count }, (_, i) => ({
+				x: Math.random() * w,
+				y: Math.random() * h,
+				tone: i % Math.max(1, colours.length),
+				phase: Math.random() * Math.PI * 2,
+			}));
+			if (!ring.x) Object.assign(ring, home(0));
+			if (!running) draw(0);
+		};
+
+		const draw = (t: number) => {
+			const aim = cursor.on ? cursor : home(t);
+			ring.x += (aim.x - ring.x) * (still ? 1 : 0.035);
+			ring.y += (aim.y - ring.y) * (still ? 1 : 0.035);
+			// The pulse is a damped spring: a click gives it a push, it swells out,
+			// overshoots a little on the way back and settles
+			ring.pulseSpeed += -ring.pulse * 0.006;
+			ring.pulseSpeed *= 0.92;
+			ring.pulse += ring.pulseSpeed;
+			const size = Math.min(w, h);
+			const radius = size * (0.3 + 0.015 * Math.sin(t * 0.0015)) * (1 + ring.pulse * 0.6);
+			const width = size * (0.06 + ring.pulse * 0.05);
+			const spread = 2 * width * width;
+
+			ctx.clearRect(0, 0, w, h);
+			// Fade in over the first moment after the animation starts
+			if (!startedAt && running) startedAt = t;
+			const intro = still ? 1 : running ? Math.min(1, (t - startedAt) / 1400) : 0;
+
+			// Dashes are grouped by colour and by how close they are to the ring (4 steps),
+			// so a frame is a couple of dozen strokes instead of hundreds
+			const paths = Array.from({ length: Math.max(1, colours.length) * STEPS }, () => new Path2D());
+			const field = new Path2D();
+			for (const p of points) {
+				const dx = p.x - ring.x;
+				const dy = p.y - ring.y;
+				const d = Math.hypot(dx, dy) || 1;
+				const off = d - radius;
+				const k = Math.exp(-(off * off) / spread); // 1 on the ring, 0 far from it
+				if (k < 0.04) {
+					field.rect(p.x, p.y, 1.2, 1.2);
+					continue;
+				}
+				// On the ring: pushed outwards, a dash pointing away from the centre, with a little shimmer
+				const ux = dx / d;
+				const uy = dy / d;
+				const push = k * width * 0.55;
+				const x = p.x + ux * push;
+				const y = p.y + uy * push;
+				const half = (2 + k * 11 * (0.8 + 0.2 * Math.sin(t * 0.004 + p.phase))) * 0.5;
+				const path = paths[p.tone * STEPS + Math.min(STEPS - 1, Math.floor(k * STEPS))]!;
+				path.moveTo(x - ux * half, y - uy * half);
+				path.lineTo(x + ux * half, y + uy * half);
+			}
+
+			ctx.globalAlpha = 0.16 * intro;
+			ctx.fillStyle = FAINT;
+			ctx.fill(field);
+
+			ctx.lineCap = "round";
+			paths.forEach((path, i) => {
+				const level = ((i % STEPS) + 0.5) / STEPS;
+				ctx.globalAlpha = (0.25 + level * 0.75) * intro;
+				ctx.lineWidth = 1 + level * 1.4;
+				ctx.strokeStyle = colours[Math.floor(i / STEPS)] ?? FAINT;
+				ctx.stroke(path);
+			});
+			ctx.globalAlpha = 1;
+		};
+
+		const loop = (t: number) => {
+			if (!running) return;
+			draw(t);
+			requestAnimationFrame(loop);
+		};
+
+		const play = () => {
+			const should = ready && visible && !document.hidden && !still;
+			if (should && !running) {
+				running = true;
+				requestAnimationFrame(loop);
+			} else if (!should) {
+				running = false;
+			}
+		};
+
+		const locate = (e: PointerEvent) => {
+			const box = canvas.getBoundingClientRect();
+			cursor.x = e.clientX - box.left;
+			cursor.y = e.clientY - box.top;
+		};
+
+		hero.addEventListener("pointermove", (e) => {
+			if (e.pointerType !== "mouse") return;
+			locate(e);
+			cursor.on = true;
+		});
+		hero.addEventListener("pointerleave", () => {
+			cursor.on = false;
+		});
+		hero.addEventListener("pointerdown", (e) => {
+			if ((e.target as Element).closest("a, button")) return;
+			ring.pulseSpeed += 0.12;
+		});
+
+		new ResizeObserver(resize).observe(canvas);
+		new IntersectionObserver(([entry]) => {
+			visible = !!entry?.isIntersecting;
+			play();
+		}).observe(canvas);
+		document.addEventListener("visibilitychange", play);
+
+		// Start once the page has loaded and the browser is idle, so the animation
+		// never competes with the first paint
+		const start = () => {
+			const go = () => {
+				ready = true;
+				play();
+			};
+			if ("requestIdleCallback" in window) window.requestIdleCallback(go, { timeout: 1500 });
+			else setTimeout(go, 300);
+		};
+		if (document.readyState === "complete") start();
+		else window.addEventListener("load", start, { once: true });
+	}
+
+	// ── The line that types itself ──
+	const typed = document.querySelector<HTMLElement>(".typed");
+	if (typed && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		const words = (typed.dataset.words ?? "").split("|");
+		let word = 0;
+		let shown = words[0]!.length;
+		let erasing = true;
+		const tick = () => {
+			const current = words[word]!;
+			shown += erasing ? -1 : 1;
+			typed.textContent = current.slice(0, shown);
+			let wait = erasing ? 28 : 55;
+			if (!erasing && shown === current.length) {
+				erasing = true;
+				wait = 2200;
+			} else if (erasing && shown === 0) {
+				erasing = false;
+				word = (word + 1) % words.length;
+				wait = 350;
+			}
+			setTimeout(tick, wait);
+		};
+		// The first phrase is already in the page; start by holding it
+		setTimeout(tick, 2600);
+	}
+</script>
+
+<script>
+	// ── Project list ──
+	// Hovering a project row shows its screenshot, which follows the cursor with a
+	// little lag and leans into the direction it moves. The page glow takes the
+	// project's colour. Mouse only: touch screens show the screenshots inline.
+
+	const section = document.querySelector<HTMLElement>(".projects");
+	const rows = section?.querySelector<HTMLElement>(".rows");
+	const preview = section?.querySelector<HTMLElement>(".preview");
+
+	if (section && rows && preview && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const shots = [...preview.querySelectorAll("img")];
+		const root = document.documentElement;
+		const pos = { x: 0, y: 0, tilt: 0 };
+		const aim = { x: 0, y: 0 };
+		let lastX = 0;
+		let active: HTMLElement | null = null;
+		let frame = 0;
+
+		const show = (row: HTMLElement | null) => {
+			if (row === active) return;
+			active?.classList.remove("on");
+			row?.classList.add("on");
+			active = row;
+			rows.classList.toggle("active", !!row);
+			preview.classList.toggle("on", !!row);
+			const index = row ? Number(row.dataset.index) : -1;
+			shots.forEach((img, i) => img.classList.toggle("on", i === index));
+			if (row?.dataset.colour) {
+				root.style.setProperty("--tint", row.dataset.colour);
+				preview.style.setProperty("--c", row.dataset.colour);
+			}
+		};
+
+		const follow = () => {
+			const k = still ? 1 : 0.12;
+			pos.x += (aim.x - pos.x) * k;
+			pos.y += (aim.y - pos.y) * k;
+			const speed = pos.x - lastX;
+			lastX = pos.x;
+			pos.tilt += (Math.max(-14, Math.min(14, speed * 0.6)) - pos.tilt) * 0.15;
+			const w = preview.offsetWidth;
+			const h = preview.offsetHeight;
+			preview.style.transform = `translate(${pos.x - w / 2}px, ${pos.y - h / 2}px) rotate(${still ? 0 : pos.tilt}deg)`;
+			// Keep going until the preview has caught up and stopped leaning
+			if (Math.abs(aim.x - pos.x) + Math.abs(aim.y - pos.y) + Math.abs(pos.tilt) > 0.3) {
+				frame = requestAnimationFrame(follow);
+			} else {
+				frame = 0;
+			}
+		};
+
+		rows.addEventListener("pointermove", (e) => {
+			const box = section.getBoundingClientRect();
+			aim.x = e.clientX - box.left;
+			aim.y = e.clientY - box.top;
+			const row = (e.target as Element).closest<HTMLElement>(".row");
+			// Appear where the cursor is instead of flying in from the last spot
+			if (!active && row) {
+				pos.x = lastX = aim.x;
+				pos.y = aim.y;
+			}
+			show(row);
+			// Step aside over the buttons, so the screenshot never covers what you click
+			preview.classList.toggle("on", !!row && !(e.target as Element).closest(".row-side"));
+			if (!frame) frame = requestAnimationFrame(follow);
+		});
+		rows.addEventListener("pointerleave", () => show(null));
+	}
+</script>
+
+<script>
+	// A click anywhere on a project row opens its link, except on the row's own buttons.
+	for (const row of document.querySelectorAll<HTMLElement>(".row")) {
+		row.addEventListener("click", (e) => {
+			if ((e.target as Element).closest("a, button")) return;
+			if (window.getSelection()?.toString()) return; // let people select text
+			row.querySelector<HTMLAnchorElement>(".row-link")?.click();
+		});
+	}
+</script>
+
+<script>
+	// Copy the email address. Falls back to selecting it if the clipboard is refused.
+	for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+		button.addEventListener("click", async () => {
+			const text = button.dataset.copy ?? "";
+			try {
+				await navigator.clipboard.writeText(text);
+				button.textContent = "Copied";
+			} catch {
+				const email = button.parentElement?.querySelector(".email");
+				if (email) window.getSelection()?.selectAllChildren(email);
+				button.textContent = "Selected";
+			}
+			setTimeout(() => (button.textContent = "Copy"), 1800);
+		});
+	}
+</script>
