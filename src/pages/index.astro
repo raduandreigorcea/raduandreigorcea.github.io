@@ -516,7 +516,8 @@ const typed = ["websites for businesses.", "apps people use every day.", "my own
 <script>
 	// ── Hero halo ──
 	// Faint points are scattered over the hero. A ring moves through them: it drifts on
-	// its own, and follows the cursor slowly when there is one. Points near the ring are
+	// its own, and follows the cursor slowly when there is one (on phones, the tilt of the
+	// device nudges it instead). Points near the ring are
 	// pushed outwards and drawn as dashes pointing away from its centre, in the projects'
 	// colours. A click (or tap) sends a pulse that widens the ring for a moment.
 
@@ -538,6 +539,8 @@ const typed = ["websites for businesses.", "apps people use every day.", "my own
 		let h = 0;
 		const ring = { x: 0, y: 0, pulse: 0, pulseSpeed: 0 };
 		const cursor = { x: 0, y: 0, on: false };
+		// On phones, tilting the device nudges the ring (-1..1 on each axis)
+		const tilt = { x: 0, y: 0, on: false };
 		let running = false;
 		let visible = true;
 
@@ -570,7 +573,14 @@ const typed = ["websites for businesses.", "apps people use every day.", "my own
 		};
 
 		const draw = (t: number) => {
-			const aim = cursor.on ? cursor : home(t);
+			const rest = home(t);
+			const aim = cursor.on
+				? cursor
+				: tilt.on
+					? // Full tilt reaches every corner of the visible part of the canvas
+						// (its lower part fades out, so the ring stays above that)
+						{ x: w * (0.5 + 0.42 * tilt.x), y: h * (0.38 + 0.3 * tilt.y) }
+					: rest;
 			ring.x += (aim.x - ring.x) * (still ? 1 : 0.035);
 			ring.y += (aim.y - ring.y) * (still ? 1 : 0.035);
 			// The pulse is a damped spring: a click gives it a push, it swells out,
@@ -663,6 +673,79 @@ const typed = ["websites for businesses.", "apps people use every day.", "my own
 			if ((e.target as Element).closest("a, button")) return;
 			ring.pulseSpeed += 0.12;
 		});
+
+		// ── Tilt (phones and tablets) ──
+		// The angle the phone is held at when the page opens counts as "level"; that
+		// reference slowly follows the phone, so a new posture becomes the new level.
+		if (!still && window.matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window) {
+			const RANGE = 25; // degrees of tilt that move the ring all the way
+			const DEG = 180 / Math.PI;
+			let level: { a: number; b: number } | null = null;
+			let levelAngle = 0;
+			const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+			const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+
+			const onTilt = (e: DeviceOrientationEvent) => {
+				if (e.beta == null || e.gamma == null) return;
+				// beta/gamma jump wildly when the phone is held near upright (gimbal lock),
+				// which threw the ring into a corner. Work from the direction of "up" in the
+				// phone's own frame instead: it changes smoothly however the phone is held.
+				const b = e.beta / DEG;
+				const g = e.gamma / DEG;
+				const ux = -Math.sin(g) * Math.cos(b);
+				const uy = Math.sin(b);
+				const uz = Math.cos(b) * Math.cos(g);
+				// Turn it into the screen's frame (its axes rotate in landscape)
+				const angle = screen.orientation?.angle ?? 0;
+				const r = angle / DEG;
+				const sx = ux * Math.cos(r) + uy * Math.sin(r);
+				const sy = -ux * Math.sin(r) + uy * Math.cos(r);
+				// Sideways tilt, and forwards/backwards tilt, in degrees
+				const a = -Math.asin(clamp(sx)) * DEG;
+				const v = Math.atan2(sy, uz) * DEG;
+
+				if (!level || angle !== levelAngle) {
+					level = { a, b: v };
+					levelAngle = angle;
+				}
+				// Slow enough (~10s) that holding a tilt keeps the ring where it went
+				level.a += (a - level.a) * 0.0015;
+				level.b += wrap(v - level.b) * 0.0015;
+				tilt.x = clamp((a - level.a) / RANGE);
+				tilt.y = clamp(wrap(v - level.b) / RANGE);
+				tilt.on = true;
+			};
+			const listen = () => {
+				window.removeEventListener("deviceorientation", onTilt);
+				window.addEventListener("deviceorientation", onTilt);
+			};
+			// Listen straight away: most browsers (Chrome on Android) send data without asking
+			listen();
+
+			// Some browsers also have requestPermission. Android Chrome grants it without
+			// a prompt; iOS only gives data after the visitor allows it, and its prompt can
+			// only open from a touch. So ask now (enough where no prompt is needed), then
+			// on every touch until it is answered: the first scroll usually does it.
+			const ask = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
+				.requestPermission;
+			if (typeof ask === "function") {
+				const touches = ["touchend", "click"] as const;
+				let done = false;
+				const request = () => {
+					if (done) return;
+					ask.call(DeviceOrientationEvent).then(
+						(answer) => {
+							done = true;
+							touches.forEach((t) => document.removeEventListener(t, request));
+							if (answer === "granted") listen();
+						},
+						() => {}, // not allowed without a touch yet: try again on the next one
+					);
+				};
+				request();
+				touches.forEach((t) => document.addEventListener(t, request, { passive: true }));
+			}
+		}
 
 		new ResizeObserver(resize).observe(canvas);
 		new IntersectionObserver(([entry]) => {
