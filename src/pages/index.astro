@@ -537,6 +537,7 @@ const typed = ["websites for businesses.", "apps people use every day.", "my own
 		let points: Point[] = [];
 		let w = 0;
 		let h = 0;
+		const field = document.createElement("canvas");
 		const ring = { x: 0, y: 0, pulse: 0, pulseSpeed: 0 };
 		const cursor = { x: 0, y: 0, on: false };
 		// On phones, tilting the device nudges the ring (-1..1 on each axis)
@@ -568,6 +569,17 @@ const typed = ["websites for businesses.", "apps people use every day.", "my own
 				tone: i % Math.max(1, colours.length),
 				phase: Math.random() * Math.PI * 2,
 			}));
+			// The faint points never move: draw them once, and copy that picture each frame
+			field.width = canvas.width;
+			field.height = canvas.height;
+			const fctx = field.getContext("2d");
+			if (fctx) {
+				fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+				fctx.fillStyle = FAINT;
+				const dots = new Path2D();
+				for (const p of points) dots.rect(p.x, p.y, 1.2, 1.2);
+				fctx.fill(dots);
+			}
 			if (!ring.x) Object.assign(ring, home(0));
 			if (!running) draw(0);
 		};
@@ -601,17 +613,32 @@ const typed = ["websites for businesses.", "apps people use every day.", "my own
 			// Dashes are grouped by colour and by how close they are to the ring (4 steps),
 			// so a frame is a couple of dozen strokes instead of hundreds
 			const paths = Array.from({ length: Math.max(1, colours.length) * STEPS }, () => new Path2D());
-			const field = new Path2D();
+			// Points further than this from the ring (k < 0.04) stay faint dots
+			const band = Math.sqrt(-Math.log(0.04) * spread);
+			const inner = Math.max(0, radius - band) ** 2;
+			const outer = (radius + band) ** 2;
+
+			// The faint field, with the band around the ring cut out of it: the points
+			// there are drawn as dashes instead
+			ctx.globalAlpha = 0.16 * intro;
+			ctx.drawImage(field, 0, 0, w, h);
+			ctx.globalAlpha = 1;
+			ctx.globalCompositeOperation = "destination-out";
+			ctx.beginPath();
+			ctx.arc(ring.x, ring.y, radius, 0, Math.PI * 2);
+			ctx.lineWidth = band * 2;
+			ctx.stroke();
+			ctx.globalCompositeOperation = "source-over";
+
 			for (const p of points) {
 				const dx = p.x - ring.x;
 				const dy = p.y - ring.y;
-				const d = Math.hypot(dx, dy) || 1;
+				const d2 = dx * dx + dy * dy;
+				if (d2 < inner || d2 > outer) continue;
+				const d = Math.sqrt(d2) || 1;
 				const off = d - radius;
 				const k = Math.exp(-(off * off) / spread); // 1 on the ring, 0 far from it
-				if (k < 0.04) {
-					field.rect(p.x, p.y, 1.2, 1.2);
-					continue;
-				}
+				if (k < 0.04) continue;
 				// On the ring: pushed outwards, a dash pointing away from the centre, with a little shimmer
 				const ux = dx / d;
 				const uy = dy / d;
@@ -623,10 +650,6 @@ const typed = ["websites for businesses.", "apps people use every day.", "my own
 				path.moveTo(x - ux * half, y - uy * half);
 				path.lineTo(x + ux * half, y + uy * half);
 			}
-
-			ctx.globalAlpha = 0.16 * intro;
-			ctx.fillStyle = FAINT;
-			ctx.fill(field);
 
 			ctx.lineCap = "round";
 			paths.forEach((path, i) => {
